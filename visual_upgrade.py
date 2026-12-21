@@ -590,3 +590,27 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+# Integrate imported audio with canvas recording where Web Audio is supported.
+s=p.read_text().replace('v0.31','v0.32')
+needle="const $=id=>document.getElementById(id),music=new Audio(),fx=new Audio();let urls={};"
+assert needle in s
+s=s.replace(needle,needle+"""
+let audioContext=null,mixDestination=null;
+window.destanAudioStream=async function(){if(!audioContext){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio desteklenmiyor');audioContext=new C();mixDestination=audioContext.createMediaStreamDestination();for(const a of [music,fx]){const source=audioContext.createMediaElementSource(a);source.connect(audioContext.destination);source.connect(mixDestination);}}await audioContext.resume();return mixDestination.stream;};
+""",1)
+needle="const stream=canvas.captureStream(30),chunks=[];"
+assert needle in s
+s=s.replace(needle,"""const stream=canvas.captureStream(30),chunks=[];if($('recordAudio').checked){try{const audio=await window.destanAudioStream();for(const track of audio.getAudioTracks())stream.addTrack(track.clone());}catch(e){stream.getTracks().forEach(t=>t.stop());throw e;}}""",1)
+needle="$('recordStart').onclick=safe(()=>{"
+assert needle in s
+s=s.replace(needle,"$('recordStart').onclick=safe(async()=>{",1)
+needle='<button id="recordStart">Video önizleme kaydı</button>'
+assert needle in s
+s=s.replace(needle,'<label><input type="checkbox" id="recordAudio" checked> Müzik ve efektleri kayda al</label>'+needle,1)
+s=s.replace("report('Sessiz önizleme hazır: '+mime);","report('Önizleme hazır: '+mime);",1)
+s=s.replace("+' / hedef 30 FPS / sessiz kayıt'","+' / hedef 30 FPS / '+($('recordAudio').checked?'müzik ve efekt':'sessiz kayıt')",1)
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
