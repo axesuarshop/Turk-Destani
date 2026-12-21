@@ -54,3 +54,30 @@ function render(){let a=el.value;v.innerHTML=base+(a==='Aru'?human('#53766e','#3
 </script>"""
 s+=script
 p.write_text(s)
+
+s=p.read_text().replace('v0.5','v0.6')
+s=s.replace('<small>Özgün tasarım adayları', '<div><label>Sahneye ekle <select id="castChoice"><option>Yok</option><option>Aru</option><option>Alçin</option><option>Temür</option><option>Kül Yutan Kargan</option><option>Köklerarası Bekçi</option></select></label><label>Hareket <select id="castMove"><option>Bekle</option><option>Yürü</option><option>Saldır</option><option>Düş</option></select></label></div><small>Özgün tasarım adayları')
+s=s.replace("function render(){let a=el.value;v.innerHTML=base+(", "function artwork(a){return (")
+s=s.replace("');}el.onchange=render;render();", "');}function render(){v.innerHTML=base+artwork(el.value);}el.onchange=render;render();")
+# Expose transparent SVG art to canvas via cached images.
+s=s.replace("el.onchange=render;render();", """el.onchange=render;render();
+const cache={};const cast=document.getElementById('castChoice'),move=document.getElementById('castMove');
+window.drawDestanCast=function(ctx,t){
+ const a=cast.value;if(a==='Yok')return;
+ if(!cache[a]){const im=new Image();cache[a]=im;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 0 380 340" width="380" height="340">'+artwork(a)+'</svg>');}
+ const im=cache[a];if(!im.complete||!im.naturalWidth)return;
+ const boss=a==='Kül Yutan Kargan'||a==='Köklerarası Bekçi',w=boss?245:155,h=w*340/380;
+ const mode=move.value,phase=t*4;
+ ctx.save();ctx.translate(405+(mode==='Yürü'?Math.sin(phase)*28:mode==='Saldır'?-Math.abs(Math.sin(phase))*85:0),790+(mode==='Yürü'?Math.abs(Math.sin(phase*2))*-9:Math.sin(t*2)*2));
+ if(mode==='Düş')ctx.rotate(Math.PI/2);else if(mode==='Saldır')ctx.rotate(-Math.abs(Math.sin(phase))*.16);
+ ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
+};
+""")
+# Integrate with the existing frame loop, not an overlay outside the video canvas.
+needle='actor(clock);'
+assert needle in s, 'Main actor frame hook missing'
+s=s.replace(needle,needle+'if(window.drawDestanCast)window.drawDestanCast(g,clock);',1)
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
