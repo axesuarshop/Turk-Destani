@@ -572,3 +572,21 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+# v0.31: editorial timing diagnostics; no fabricated story text.
+s=p.read_text().replace('v0.30','v0.31')
+needle="let elapsed=0;for(const q of out){q.start=elapsed;elapsed+=q.seconds;q.end=elapsed;}"
+assert needle in s
+s=s.replace(needle,needle+"window.destanCompiled=errors.length?null:{duration:elapsed,lines:out.map(q=>({...q}))};",1)
+s+="""
+<script>
+(function(){
+const panel=document.createElement('section');panel.innerHTML='<h3>Bölüm tempo kontrolü</h3><p>Hedef: 120 saniye. Açılışta olay, kısa doğal replikler, sürekli ilerleme ve güçlü kapanış.</p><button id="paceCheck">Senaryoyu denetle</button><pre id="paceReport" style="white-space:pre-wrap"></pre>';document.getElementById('artGallery').after(panel);
+document.getElementById('paceCheck').onclick=()=>{document.getElementById('directorBuild').click();const p=window.destanCompiled,r=document.getElementById('paceReport');if(!p||!p.lines.length){r.textContent='Önce geçerli senaryo girin.';return;}const speech=p.lines.filter(q=>!q.action),actions=p.lines.filter(q=>q.action),words=speech.reduce((a,q)=>a+q.text.trim().split(/\\s+/).length,0);const notes=['Tahmini süre: '+p.duration.toFixed(1)+' sn (gerçek ses süresi değildir)','Kelime: '+words,'Replik: '+speech.length+' / Hareket komutu: '+actions.length];if(p.duration>125)notes.push('Süre hedefi aşılıyor.');if(p.duration<110)notes.push('Hedefin altında; olay yoğunluğunu kontrol edin.');for(const q of p.lines)if(q.seconds>12&&!q.action)notes.push('Uzun replik: '+q.name+' — '+q.seconds.toFixed(1)+' sn');if(!actions.length)notes.push('Hareket komutu bulunamadı.');notes.push('Açılış, olay ilerlemesi, kanon ve kapanış insan değerlendirmesi gerektirir.');r.textContent=notes.join('\\n');};
+})();
+</script>
+"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
