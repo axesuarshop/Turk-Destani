@@ -280,3 +280,37 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.11','v0.12')
+s=s.replace('<label>Kamera <select id="cinema">','<label>Karakter yönü <select id="castFacing"><option>Ön</option><option>Sol yan</option><option>Sağ yan</option><option>Arka</option></select></label><label>Mimik <select id="castExpression"><option>Nötr</option><option>Mutlu</option><option>Öfkeli</option><option>Üzgün</option><option>Şaşkın</option></select></label><label><input type="checkbox" id="castTalk"> Konuşma önizlemesi</label><label>Kamera <select id="cinema">')
+s=s.replace('<option>Otomatik</option></select></label><label>Hareket','<option>Otomatik</option><option>Sol kadraj</option><option>Sağ kadraj</option><option>Yüz yakın</option></select></label><label>Hareket')
+s+="""<script>
+(function(){
+const previous=window.destanShot;
+const colors={Aru:['#53766e','#392c26'],Alçin:['#864d48','#302723'],Temür:['#75634c','#8b8172'],Kargın:['#73604b','#49372b'],Tulu:['#586a78','#a59b89'],Barskan:['#763f39','#292522'],Koray:['#a1804e','#49392d'],Bögü:['#555b75','#b3aaa0'],Kutalmış:['#665078','#302a2b'],'Ayaz Karahan':['#394d60','#22262d']};
+function oval(c,x,y,rx,ry,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();}
+function path(c,d,f){const p=new Path2D(d);c.fillStyle=f;c.strokeStyle='#302923';c.lineWidth=2.5;c.fill(p);c.stroke(p);}
+function draw(c,t,n,dir,face,talk,move){const [cloth,hair]=colors[n],back=dir==='Arka',side=dir.includes('yan'),walk=move==='Yürü',attack=move==='Saldır'||move==='Düello';
+c.save();if(dir==='Sol yan')c.scale(-1,1);if(move==='Düş')c.rotate(1.48);c.translate(0,walk?-Math.abs(Math.sin(t*5))*5:0);
+oval(c,0,0,35,7,'#22222244');
+for(const i of [-1,1]){c.save();c.translate(i*(side?7:13),-53);c.rotate(walk?i*Math.sin(t*5)*.5:0);path(c,'M-9 0H9L12 44H-12Z','#51443a');path(c,'M-12 40H12L19 52H-14Z','#352b27');c.restore();}
+path(c,side?'M-15 -116Q0 -126 15 -116L24 -48H-23Z':'M-25 -116Q0 -130 25 -116L34 -48Q0 -36 -34 -48Z',cloth);
+if(back){path(c,'M-19 -116Q0 -103 19 -116L28 -53Q0 -41 -28 -53Z','#493c35');}else{c.strokeStyle='#d3af72';c.lineWidth=3;c.beginPath();c.moveTo(-15,-116);c.lineTo(0,-92);c.lineTo(15,-116);c.moveTo(0,-92);c.lineTo(0,-48);c.stroke();}
+for(const i of [-1,1]){if(side&&i===-1)continue;c.save();c.translate(i*(side?8:23),-108);c.rotate(i*(.2+(attack?Math.max(0,Math.sin(t*5))*1.2:walk?Math.sin(t*5)*.4:0)));path(c,'M-8 0H8L10 23H-10Z',cloth);c.translate(0,23);c.rotate(.25);path(c,'M-8 0H8L9 21H-9Z',cloth);oval(c,0,23,6,7,'#d9ae87');c.restore();}
+oval(c,0,-145,side?23:30,32,'#e2b68e');
+if(back){oval(c,0,-151,31,32,hair);c.restore();return;}
+path(c,side?'M-23 -145Q-32 -181 4 -180Q24 -177 22 -154L5 -166 -9 -146Z':'M-30 -143Q-38 -185 0 -180Q35 -182 30 -143L17 -162 0 -155 -16 -165Z',hair);
+if(side)path(c,'M19 -149L29 -139 19 -136Z','#e2b68e');
+for(const i of side?[1]:[-1,1]){let x=i*11;oval(c,x,-145,8,Math.sin(t*1.7)>.995?1:9,'#fff');oval(c,x+2,-145,4,5,'#302923');c.strokeStyle=hair;c.lineWidth=3;c.beginPath();c.moveTo(x-7,-157+(face==='Üzgün'?i*3:0));c.lineTo(x+7,-157+(face==='Öfkeli'?-i*5:0));c.stroke();}
+const mx=side?14:0,open=talk?2+Math.abs(Math.sin(t*13))*5:face==='Şaşkın'?6:0;
+if(open)oval(c,mx,-127,6,open,'#703c38');else{c.strokeStyle='#70463a';c.lineWidth=2;c.beginPath();c.moveTo(mx-7,-127);c.quadraticCurveTo(mx,-127+(face==='Mutlu'?6:face==='Üzgün'?-6:0),mx+7,-127);c.stroke();}
+c.restore();}
+window.destanShot=function(c,t,hero){const n=document.getElementById('castChoice').value,dir=document.getElementById('castFacing').value,face=document.getElementById('castExpression').value,talk=document.getElementById('castTalk').checked,cam=document.getElementById('cinema').value,move=document.getElementById('castMove').value;
+c.save();if(['Sol kadraj','Sağ kadraj','Yüz yakın'].includes(cam)){const x=cam==='Sol kadraj'?160:405,y=cam==='Yüz yakın'?635:690,z=cam==='Yüz yakın'?1.7:1.25;c.translate(270,690);c.scale(z,z);c.translate(-x,-y);}
+if(colors[n]&&(dir!=='Ön'||face!=='Nötr'||talk)){hero();c.save();c.translate(405,790);draw(c,t,n,dir,face,talk,move);c.restore();}else previous(c,t,hero);c.restore();};
+})();
+</script>"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
