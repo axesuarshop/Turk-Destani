@@ -314,3 +314,32 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.12','v0.13')
+s=s.replace('<label>Karakter yönü', '<label>Aran yönü <select id="heroFacing"><option>Ön</option><option>Sol yan</option><option>Sağ yan</option><option>Arka</option></select></label><label>Konuşma sesi <input type="file" id="speechFile" accept="audio/*"></label><button id="speechPlay" type="button">Sesi oynat / durdur</button><label>Konuşan <select id="speaker"><option>Aran</option><option>Diğer karakter</option></select></label><label>Karakter yönü')
+s=s.replace("const colors={Aru:", "const colors={Aran:['#53736c','#49342a'],Aru:")
+# Use real decoded audio amplitude instead of a synthetic mouth cycle when playing.
+s=s.replace("open=talk?2+Math.abs(Math.sin(t*13))*5:", "open=talk?(window.destanSpeechActive?window.destanMouth*8:2+Math.abs(Math.sin(t*13))*5):")
+s=s.replace("if(open)oval(c,mx,-127,6,open", "if(open>.5)oval(c,mx,-127,6,open")
+needle="if(colors[n]&&(dir!=='Ön'||face!=='Nötr'||talk)){hero();"
+assert needle in s
+s=s.replace(needle,"""const hf=document.getElementById('heroFacing').value,sp=document.getElementById('speaker').value;
+const originalHero=hero;hero=()=>{if(hf==='Ön'&&!(window.destanSpeechActive&&sp==='Aran'))originalHero();else{c.save();c.translate(155,790);draw(c,t,'Aran',hf,face,window.destanSpeechActive&&sp==='Aran',move);c.restore();}};
+if(colors[n]&&(dir!=='Ön'||face!=='Nötr'||talk||(window.destanSpeechActive&&sp==='Diğer karakter'))){hero();""")
+s=s.replace("draw(c,t,n,dir,face,talk,move);","draw(c,t,n,dir,face,talk||(window.destanSpeechActive&&sp==='Diğer karakter'),move);")
+s+="""<script>
+(function(){
+const input=document.getElementById('speechFile'),btn=document.getElementById('speechPlay'),audio=new Audio();let ctx,analyser,source,url,buffer;
+window.destanSpeechActive=false;window.destanMouth=0;
+input.addEventListener('change',()=>{audio.pause();if(url)URL.revokeObjectURL(url);if(input.files[0]){url=URL.createObjectURL(input.files[0]);audio.src=url;}});
+btn.addEventListener('click',async()=>{if(!audio.src)return;if(!audio.paused){audio.pause();return;}try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=512;source=ctx.createMediaElementSource(audio);source.connect(analyser);analyser.connect(ctx.destination);buffer=new Float32Array(analyser.fftSize);}await ctx.resume();await audio.play();}catch(e){btn.textContent='Ses oynatılamadı';}});
+function tick(){window.destanSpeechActive=!audio.paused&&!audio.ended;if(window.destanSpeechActive&&analyser){analyser.getFloatTimeDomainData(buffer);let sum=0;for(const v of buffer)sum+=v*v;let target=Math.min(1,Math.max(0,(Math.sqrt(sum/buffer.length)-.015)*8));window.destanMouth=.55*window.destanMouth+.45*target;}else window.destanMouth=0;requestAnimationFrame(tick);}tick();
+})();
+</script>"""
+# Distinct breathing and attack anticipation in existing creature rigs.
+s=s.replace("c.rotate(attack*.12-recoil*.1);","c.rotate(attack*.12-recoil*.1);c.scale(1+Math.sin(t*2)*.015,1+Math.sin(t*2)*.025);")
+s=s.replace("const pulse=Math.max(0,Math.sin(t*4));","const pulse=Math.pow(Math.max(0,Math.sin(t*4)),2);c.translate(0,-Math.sin(t*2)*3);")
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
