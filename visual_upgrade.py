@@ -364,3 +364,21 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.14','v0.15')
+s=s.replace("let queue=[],index=0,token=0,timer;", "let queue=[],index=0,token=0,timer;window.destanTimeline=null;")
+s=s.replace("if(map[k]){state[map[k]]=v;continue;}", """if(map[k]){state[map[k]]=v;continue;}if(['GİRİŞ','ÇIKIŞ','BEKLE','YÜRÜ','SAVAŞ'].includes(k)){const seconds=Number(v);if(!Number.isFinite(seconds)||seconds<=0||seconds>120){errors.push('Satır '+(i+1)+': süre 0–120 saniye olmalı');continue;}out.push({...state,action:k,seconds,name:'',text:''});continue;}""")
+s=s.replace("queue=errors.length?[]:out;index=0;", """let elapsed=0;for(const q of out){q.start=elapsed;elapsed+=q.seconds;q.end=elapsed;}queue=errors.length?[]:out;index=0;const list=$('directorTimeline');if(list)list.textContent=queue.map(q=>q.start.toFixed(1)+'–'+q.end.toFixed(1)+' sn | '+(q.action||q.name)+' '+q.text).join('\\\\n');""")
+s=s.replace("function stop(){token++;", "function stop(){window.destanTimeline=null;token++;")
+s=s.replace("const q=queue[index++],k=q.name", """const q=queue[index++];window.destanTimeline={action:q.action||'DİYALOG',start:performance.now(),duration:q.seconds*1000};if(q.action){choose('worldArt',q.world);choose('worldLight',q.light);if(q.cast)choose('castChoice',q.cast);choose('cinema',q.camera);if(q.action==='SAVAŞ')choose('castMove','Düello');else if(['GİRİŞ','ÇIKIŞ','YÜRÜ'].includes(q.action)){const opts=Array.from($('castMove').options);const walk=opts.find(o=>/yürü/i.test(o.value));if(walk)choose('castMove',walk.value);}else{const idle=Array.from($('castMove').options).find(o=>/bekle|duruş|sabit/i.test(o.value));if(idle)choose('castMove',idle.value);}$('castTalk').checked=false;$('directorCaption').textContent='';status.textContent=index+' / '+queue.length+' — '+q.action;timer=setTimeout(()=>next(run),q.seconds*1000);return;}const k=q.name""")
+s=s.replace("document.getElementById('artGallery').after(panel);", """document.getElementById('artGallery').after(panel);const timeline=document.createElement('pre');timeline.id='directorTimeline';timeline.style.cssText='white-space:pre-wrap;max-height:240px;overflow:auto;font-size:12px';panel.append(timeline);""")
+s+="""<script>
+(function(){
+const prior=window.destanShot;let zoom=1,pan=0,last=performance.now();
+window.destanShot=function(c,t,hero){const q=window.destanTimeline,now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;let target=1,targetPan=0;if(q){const p=Math.max(0,Math.min(1,(now-q.start)/q.duration));const ease=p*p*(3-2*p);if(q.action==='GİRİŞ')targetPan= -160*(1-ease);if(q.action==='ÇIKIŞ')targetPan=160*ease;if(q.action==='YÜRÜ')targetPan=-60+120*ease;if(q.action==='SAVAŞ')target=1.08+Math.sin(p*Math.PI)*.08;if(q.action==='DİYALOG')target=1.04;}zoom+=(target-zoom)*Math.min(1,dt*5);pan+=(targetPan-pan)*Math.min(1,dt*7);c.save();c.translate(270+pan,690);c.scale(zoom,zoom);c.translate(-270,-690);prior(c,t,hero);c.restore();};
+})();
+</script>"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
