@@ -129,3 +129,42 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.7','v0.8')
+s=s.replace('<label>Hareket <select id="castMove">','<label>Kamera <select id="cinema"><option>Genel</option><option>Yakın</option><option>Otomatik</option></select></label><label>Hareket <select id="castMove">')
+s=s.replace('actor(clock);if(window.drawDestanCast)window.drawDestanCast(g,clock);','if(window.destanShot)window.destanShot(g,clock,()=>actor(clock));else {actor(clock);if(window.drawDestanCast)window.drawDestanCast(g,clock);}')
+s+="""<script>
+(function(){
+const previous=window.drawDestanCast;
+function shape(c,d,fill,stroke='#302c29'){c.fillStyle=fill;c.strokeStyle=stroke;c.lineWidth=3;const p=new Path2D(d);c.fill(p);c.stroke(p);}
+function beast(c,a,t,x,y,attack,recoil){
+ c.save();c.translate(x+recoil*12,y);c.scale(-1,1);c.rotate(attack*.12-recoil*.1);
+ const tree=a==='Köklerarası Bekçi',body=tree?'#65533d':'#65504a',light=tree?'#987d50':'#92766a';
+ for(const i of [-1,1]){c.save();c.translate(i*26,-55);c.rotate(i*.14+Math.sin(t*4+i)*.12);shape(c,'M-17 0L17 0 23 48 -25 48Z',body);c.restore();}
+ shape(c,'M-50 -146Q0 -175 50 -146L65 -55Q0 -20 -65 -55Z',body);
+ for(const i of [-1,1]){c.save();c.translate(i*48,-135);c.rotate(i*(.22+attack*1.35));shape(c,'M-17 0Q0 -10 17 0L22 55 -22 55Z',light);c.translate(0,52);c.rotate(i*attack*.6);shape(c,'M-20 0L20 0 27 44 -25 44Z',body);c.restore();}
+ shape(c,'M-40 -180L-55 -225 -17 -195 17 -195 55 -225 40 -180 35 -145 0 -130 -35 -145Z',body);
+ shape(c,'M-30 -173L-7 -163 -29 -156Z',tree?'#b4df93':'#ffc05c');shape(c,'M30 -173L7 -163 29 -156Z',tree?'#b4df93':'#ffc05c');
+ for(let i=0;i<5;i++){let y=-135+i*16;shape(c,'M-15 '+y+'l20 8 -10 10 20 5',light,tree?'#a18b58':'#e68b42');}
+ c.restore();
+}
+window.destanShot=function(c,t,hero){
+ const cast=document.getElementById('castChoice'),mode=document.getElementById('castMove'),cam=document.getElementById('cinema');
+ if(!cast||!mode){hero();return;}
+ const duel=mode.value==='Düello',phase=((t%4)+4)%4;
+ const strike=Math.max(0,1-Math.abs(phase-.85)*3),counter=Math.max(0,1-Math.abs(phase-2.65)*3);
+ const z=cam&&cam.value==='Yakın'?1.22:cam&&cam.value==='Otomatik'?1+.17*Math.pow(Math.sin(t*.65),2):1;
+ c.save();c.translate(270,690);c.scale(z,z);c.translate(-270,-690);
+ c.save();if(duel)c.translate(strike*36-counter*12,0);hero();c.restore();
+ if(['Kül Yutan Kargan','Köklerarası Bekçi'].includes(cast.value)&&mode.value!=='Düş')beast(c,cast.value,t,405-counter*55,790,duel?counter:mode.value==='Saldır'?Math.max(0,Math.sin(t*4)):0,strike);
+ else if(previous)previous(c,t);
+ if(duel){const q=Math.max(strike,counter);c.strokeStyle='rgba(255,224,151,'+q+')';c.lineWidth=3;for(let i=0;i<9;i++){const a=i*.7;c.beginPath();c.moveTo(320,680);c.lineTo(320+Math.cos(a)*q*38,680+Math.sin(a)*q*38);c.stroke();}}
+ c.restore();
+};
+})();
+</script>"""
+s=s.replace("if(gate)return;", """if(gate){let haze=g.createRadialGradient(270,480,20,270,480,320);haze.addColorStop(0,'#82c4bf');haze.addColorStop(1,'#172332');g.fillStyle=haze;g.fillRect(0,0,540,960);for(let i=0;i<5;i++){let x=35+i*112;path('M'+x+' 700v-250q35 -100 70 0v250Z','#283b46','#59777a',3);}for(let i=0;i<35;i++){oval((i*137+t*8)%540,200+(i*79)%600,2,2,'#c6e8df',null);}return;}""")
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
