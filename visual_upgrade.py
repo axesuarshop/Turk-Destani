@@ -81,3 +81,51 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.6','v0.7')
+s=s.replace('<option>Saldır</option><option>Düş</option></select></label></div><small>', '<option>Saldır</option><option>Düş</option><option>Düello</option></select></label></div><small>')
+# Canvas rig with independent shoulder, elbow, hip and knee transforms.
+rig="""<script>
+(function(){
+const old=window.drawDestanCast;
+function limb(c,x,y,a,b,l1,l2,color,width,hand){
+ c.save();c.translate(x,y);c.rotate(a);
+ c.lineCap='round';c.lineJoin='round';
+ function seg(len,col,w){c.strokeStyle='#302923';c.lineWidth=w+4;c.beginPath();c.moveTo(0,0);c.lineTo(0,len);c.stroke();c.strokeStyle=col;c.lineWidth=w;c.stroke();}
+ seg(l1,color,width);c.translate(0,l1);c.rotate(b);seg(l2,color,width*.85);c.translate(0,l2);
+ c.fillStyle=hand?'#d9ae87':'#392d28';c.beginPath();c.ellipse(0,0,hand?6:10,hand?7:5,0,0,Math.PI*2);c.fill();
+ if(hand===2){c.rotate(-.6);c.fillStyle='#c8d6d8';c.strokeStyle='#393c40';c.lineWidth=2;c.beginPath();c.moveTo(-4,0);c.lineTo(-4,-55);c.lineTo(0,-66);c.lineTo(4,-55);c.lineTo(4,0);c.closePath();c.fill();c.stroke();c.fillStyle='#ad8b50';c.fillRect(-11,-4,22,5);}
+ c.restore();
+}
+function person(c,x,y,t,mode,color,hair,beard,flip){
+ const walk=mode==='Yürü',fight=mode==='Saldır'||mode==='Düello',p=t*5,sw=walk?Math.sin(p)*.6:0,hit=fight?Math.max(0,Math.sin(p)):0;
+ c.save();c.translate(x,y);c.scale(flip?-1:1,1);if(mode==='Düş')c.rotate(1.48);
+ c.translate(0,walk?-Math.abs(Math.sin(p))*5:Math.sin(t*2)*1.5);
+ c.fillStyle='#292a2744';c.beginPath();c.ellipse(0,0,35,7,0,0,7);c.fill();
+ limb(c,-13,-53,sw,Math.max(0,-sw),25,24,'#51443a',15,0);limb(c,13,-53,-sw,Math.max(0,sw),25,24,'#51443a',15,0);
+ c.strokeStyle='#302923';c.lineWidth=3;c.fillStyle=color;c.beginPath();c.moveTo(-23,-113);c.quadraticCurveTo(0,-122,23,-113);c.lineTo(32,-46);c.quadraticCurveTo(0,-36,-32,-46);c.closePath();c.fill();c.stroke();
+ c.strokeStyle='#c9a46a';c.lineWidth=3;c.beginPath();c.moveTo(-17,-114);c.lineTo(0,-91);c.lineTo(17,-114);c.moveTo(0,-91);c.lineTo(0,-48);c.stroke();
+ c.fillStyle='#594130';c.fillRect(-29,-65,58,9);c.fillStyle='#c9a46a';c.fillRect(-6,-66,12,11);
+ for(let j=-22;j<=22;j+=11){c.save();c.translate(j,-48);c.rotate(Math.PI/4);c.strokeStyle='#c9a46a';c.lineWidth=1.5;c.strokeRect(-3,-3,6,6);c.restore();}
+ limb(c,-22,-109,-sw-.15, .25,22,20,color,13,1);limb(c,22,-109,sw+hit*1.7,.2+hit*.6,22,20,color,13,fight?2:1);
+ c.fillStyle='#e2b68e';c.strokeStyle='#302923';c.lineWidth=3;c.beginPath();c.ellipse(0,-145,30,32,0,0,7);c.fill();c.stroke();
+ c.fillStyle=hair;c.beginPath();c.moveTo(-30,-143);c.quadraticCurveTo(-38,-185,0,-180);c.quadraticCurveTo(35,-182,30,-143);c.lineTo(17,-162);c.lineTo(0,-155);c.lineTo(-16,-165);c.closePath();c.fill();c.stroke();
+ for(const i of [-1,1]){c.fillStyle='#fff';c.beginPath();c.ellipse(i*11,-145,8,Math.sin(t*1.7)>.995?1:9,0,0,7);c.fill();c.fillStyle='#322922';c.beginPath();c.arc(i*11+2,-145,4,0,7);c.fill();}
+ if(beard){c.fillStyle=hair;c.beginPath();c.moveTo(-26,-134);c.quadraticCurveTo(0,-119,26,-134);c.quadraticCurveTo(0,-98,-26,-134);c.fill();}
+ c.strokeStyle='#70463a';c.lineWidth=2;c.beginPath();c.moveTo(-7,-127);c.quadraticCurveTo(0,-123,7,-127);c.stroke();c.restore();
+}
+window.drawDestanCast=function(c,t){
+ const a=document.getElementById('castChoice').value,m=document.getElementById('castMove').value;
+ const colors={Aru:['#53766e','#392c26'],Alçin:['#864d48','#302723'],Temür:['#75634c','#8b8172']};
+ if(colors[a])person(c,405-(m==='Düello'?Math.max(0,Math.sin(t*5))*45:0),790,t,m,...colors[a],a==='Temür',true);else if(old)old(c,t);
+ if(m==='Düello'&&a!=='Yok'){c.save();const q=Math.max(0,Math.sin(t*5));c.strokeStyle='rgba(255,220,140,'+q+')';c.lineWidth=3;for(let i=0;i<7;i++){let z=i*.9;c.beginPath();c.moveTo(330,690);c.lineTo(330+Math.cos(z)*q*30,690+Math.sin(z)*q*30);c.stroke();}c.restore();}
+};
+})();
+</script>"""
+s+=rig
+# Additional depth and foreground foliage in existing scene renderer.
+s=s.replace("for(let i=0;i<75;i++){", """for(let i=0;i<12;i++){let x=(i*113)%540,y=720+(i*31)%210;path('M'+x+' '+y+'q-12 -8 -4 -18q10 3 12 12q10 -15 17 -8q-3 12 -25 14Z',forest?'#344d39':'#777c50',null);}for(let i=0;i<75;i++){""")
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
