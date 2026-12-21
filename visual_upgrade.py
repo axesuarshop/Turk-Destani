@@ -18,3 +18,22 @@ s=s.replace("oval(0,-171,40,42,'#e4bb93');","oval(-39,-169,7,11,'#d5a47d');oval(
 s=s.replace("let sad=s.face", "path('M-34 -191Q-25 -217 8 -213Q-13 -205 -23 -190Z','#675044',null);path('M10 -213Q32 -210 36 -191L25 -199Z','#584238',null);let sad=s.face")
 s=s.replace("oval(i*17+2,-170,5.5,6,'#29211e',null)","oval(i*17+2,-170,5.5,6,'#29211e',null);oval(i*17+4,-173,2,2,'#fff',null)")
 p.write_text(s)
+
+s=p.read_text().replace('v0.3','v0.4')
+s=s.replace("sel('state',['Sağlıklı','Yaralı','Ölü','Eşik dönüşü'])","sel('state',['Sağlıklı','Yaralı','Ağır yaralı','Ölü','Eşik dönüşü'])")
+s=s.replace("sel('wear',['Oba','Yolcu','Zırh'])","sel('wear',['Oba','Yolcu','Zırh','Kaftan'])")
+s=s.replace("sel('weapon',['Yok','Kılıç','Yay','Kalkan'])","sel('weapon',['Yok','Kılıç','Yay','Kalkan','Mızrak','Balta','Asa'])")
+s=s.replace("let cloth=s.wear", "let cloth=s.wear")
+s=s.replace(":'#53736c';for(let i",":s.wear==='Kaftan'?'#783d38':'#53736c';for(let i")
+s=s.replace("path('M-30 -135Q0 -150 30 -135L42 -65Q0 -52 -42 -65Z',cloth);","""if(s.wear==='Kaftan'||s.wear==='Yolcu'){path('M-29 -140Q-48 -130 -48 -65L-58 -25Q0 -8 58 -25L40 -130Z','#493d35');}path('M-30 -135Q0 -150 30 -135L42 -65Q0 -52 -42 -65Z',cloth);path('M-36 -72Q0 -61 36 -72L39 -65Q0 -53 -39 -65Z','#b79761');for(let j=-28;j<30;j+=14){path('M'+j+' -70l5 -4 5 4 -5 4Z','#493c30',null)}""")
+s=s.replace("if(i===1&&s.weapon==='Yay')","""if(i===1&&['Mızrak','Balta','Asa'].includes(s.weapon)){line(0,75,0,-58,'#49342a',7);line(-1,70,-1,-55,'#aa8053',2);if(s.weapon==='Mızrak')path('M0 -85L-10 -57L0 -46L10 -57Z','#c3d0d2');if(s.weapon==='Balta')path('M0 -58Q25 -72 32 -57L32 -30Q14 -32 0 -45Z','#aebdc1');if(s.weapon==='Asa'){oval(0,-62,11,13,'#bc9859');oval(0,-62,5,7,'#77a8a0')}}if(i===1&&s.weapon==='Yay')""")
+s=s.replace("if(s.state==='Yaralı'||dead)","if(s.state==='Ağır yaralı'){path('M-25 -122L-10 -115L-18 -97L-32 -106Z','#713d35',null);line(18,-181,28,-166,'#a14d40',3)}if(s.state==='Yaralı'||s.state==='Ağır yaralı'||dead)")
+s=s.replace("if(dead||happy){","if(dead||happy||Math.sin(t*1.7)>0.995){")
+s=s.replace("else if(happy)path","else if(s.face==='Şaşkın'||s.face==='Korkmuş')oval(0,-145,7,8,'#713e36');else if(happy)path")
+s=s.replace("g.fillText(titles[s.episode],270,44);","g.fillText(titles[s.episode],270,44);")
+p.write_text(s)
+# Verify script syntax before packaging
+import re, subprocess, tempfile
+js=re.search(r'<script>(.*?)</script>',s,re.S).group(1)
+with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+    tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
