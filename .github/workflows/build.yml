@@ -6,7 +6,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -18,8 +18,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Android SDK
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
 
@@ -28,11 +26,12 @@ jobs:
           gradle-version: '8.9'
 
       - name: APK derle
-        working-directory: proje
+        working-directory: proje/Turk_Destani_Android_Kaynak
         run: gradle assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: Turk-Destani-APK
-          path: proje/app/build/outputs/apk/debug/app-debug.apk
+          path: proje/Turk_Destani_Android_Kaynak/app/build/outputs/apk/debug/app-debug.apk
 
