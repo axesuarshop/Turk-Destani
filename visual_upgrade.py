@@ -343,3 +343,24 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.13','v0.14')
+s+="""<script>
+(function(){
+const panel=document.createElement('section');panel.style.cssText='padding:12px;border:1px solid #777;border-radius:12px;margin:12px 0';
+panel.innerHTML='<h3>Otomatik sahne yönetmeni</h3><p>MEKÂN: H1 Aşağı Oba / IŞIK: Gece / Aran: replik / KARAKTER: Tulu</p><textarea id="directorText" rows="8" style="width:100%" placeholder="Senaryoyu buraya yapıştır"></textarea><div><button id="directorBuild">Sahneleri hazırla</button> <button id="directorPlay">Oynat</button> <button id="directorStop">Durdur</button></div><pre id="directorStatus" style="white-space:pre-wrap"></pre><div id="directorCaption" style="font-weight:bold"></div>';
+document.getElementById('artGallery').after(panel);
+const $=id=>document.getElementById(id),status=$('directorStatus');let queue=[],index=0,token=0,timer;
+function choose(id,value){const el=$(id);if(!el)return false;const opt=Array.from(el.options).find(o=>o.value.toLocaleLowerCase('tr')===value.toLocaleLowerCase('tr'));if(!opt)return false;el.value=opt.value;el.dispatchEvent(new Event('change'));return true;}
+function compile(){let state={world:'Mevcut',light:'Gündüz',cast:'',camera:'Otomatik',face:'Nötr',move:''},out=[],errors=[];for(const [i,raw] of $('directorText').value.split(/\\r?\\n/).entries()){const line=raw.trim();if(!line)continue;const m=line.match(/^([^:]+):\\s*(.+)$/);if(!m){errors.push('Satır '+(i+1)+': başlık eksik');continue;}const k=m[1].trim().toLocaleUpperCase('tr'),v=m[2].trim();const map={'MEKÂN':'world','MEKAN':'world','IŞIK':'light','KARAKTER':'cast','KAMERA':'camera','MİMİK':'face','HAREKET':'move'};if(map[k]){state[map[k]]=v;continue;}const name=m[1].trim();if(!['ARAN','ANLATICI','SES'].includes(k)&&!Array.from($('castChoice').options).some(o=>o.value.toLocaleLowerCase('tr')===name.toLocaleLowerCase('tr'))){errors.push('Satır '+(i+1)+': bilinmeyen konuşmacı '+name);continue;}out.push({...state,name,text:v,seconds:Math.max(2,v.split(/\\s+/).length/2.3)});}queue=errors.length?[]:out;index=0;status.textContent=errors.length?errors.join('\\n'):queue.length+' replik hazır';return queue.length;}
+function stop(){token++;clearTimeout(timer);if(window.speechSynthesis)window.speechSynthesis.cancel();$('castTalk').checked=false;$('directorCaption').textContent='';}
+function next(run){if(run!==token)return;if(index>=queue.length){stop();status.textContent='Önizleme tamamlandı';return;}const q=queue[index++],k=q.name.toLocaleUpperCase('tr'),hero=k==='ARAN',narrator=k==='ANLATICI'||k==='SES';choose('worldArt',q.world);choose('worldLight',q.light);if(q.cast)choose('castChoice',q.cast);if(!hero&&!narrator)choose('castChoice',q.name);choose('speaker',hero?'Aran':'Diğer karakter');choose('castExpression',q.face);if(q.move)choose('castMove',q.move);choose('cinema',q.camera==='Otomatik'?(narrator?'Genel':hero?'Sol kadraj':'Sağ kadraj'):q.camera);$('castTalk').checked=!hero&&!narrator;$('directorCaption').textContent=q.name+': '+q.text;status.textContent=index+' / '+queue.length;
+let done=false;function advance(){if(done||run!==token)return;done=true;clearTimeout(timer);next(run);}
+if(window.speechSynthesis&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(q.text);u.lang='tr-TR';u.onend=advance;u.onerror=()=>{if(run===token)timer=setTimeout(advance,q.seconds*1000);};window.speechSynthesis.speak(u);timer=setTimeout(()=>{if(run===token){done=true;window.speechSynthesis.cancel();next(run);}},Math.max(15000,q.seconds*3000));}else timer=setTimeout(advance,q.seconds*1000);}
+$('directorBuild').onclick=()=>{stop();compile();};$('directorPlay').onclick=()=>{stop();if(compile())next(token);};$('directorStop').onclick=()=>{stop();status.textContent='Durduruldu';};
+})();
+</script>"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
