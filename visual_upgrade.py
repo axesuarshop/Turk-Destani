@@ -507,3 +507,33 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+# Project persistence and capability-tested video preview recording.
+s=p.read_text().replace('v0.25','v0.29')
+s+="""
+<script>
+(function(){
+const panel=document.createElement('section');panel.innerHTML='<h3>Proje yönetimi ve video</h3><input id="projectName" placeholder="Proje adı"><button id="projectSave">Kaydet</button><select id="projectList"></select><button id="projectLoad">Aç</button><button id="projectExport">JSON dışa aktar</button><label>JSON içe aktar <input id="projectImport" type="file" accept=".json,application/json"></label><button id="recordStart">Video önizleme kaydı</button><button id="recordStop">Kaydı bitir</button><p id="projectStatus"></p><a id="recordDownload" hidden>Video dosyası</a>';document.getElementById('artGallery').after(panel);
+const $=id=>document.getElementById(id),key='destan.projects.v1',fields=['directorText','multiData','multiEnabled','worldArt','worldLight','castChoice','castMove','castFacing','castExpression','heroFacing','cinema','mixMusicVol','mixEffectVol','mixRate','mixLoop'];let recorder=null,url=null;
+function report(t){$('projectStatus').textContent=t;}
+function read(){return JSON.parse(localStorage.getItem(key)||'{}');}
+function snapshot(){const values={};for(const id of fields){const el=$(id);if(el)values[id]=el.type==='checkbox'?el.checked:el.value;}return {schema:1,name:$('projectName').value.trim(),values};}
+function validate(p){if(!p||p.schema!==1||typeof p.name!=='string'||!p.name.trim()||p.name.length>120||!p.values||typeof p.values!=='object')throw Error('Geçersiz proje');for(const id of fields){const el=$(id),v=p.values[id];if(v===undefined||!el)continue;if(el.type==='checkbox'?typeof v!=='boolean':typeof v!=='string')throw Error('Geçersiz alan: '+id);if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===v))throw Error('Bilinmeyen seçenek: '+id);}}
+function restore(p){validate(p);$('projectName').value=p.name;for(const id of fields){const el=$(id),v=p.values[id];if(!el||v===undefined)continue;if(el.type==='checkbox')el.checked=v;else el.value=v;el.dispatchEvent(new Event('change'));el.dispatchEvent(new Event('input'));}if($('multiData').value.trim())$('multiApply').click();report('Proje açıldı; yerel ses dosyalarını yeniden seçin.');}
+function refresh(){const sel=$('projectList');sel.replaceChildren(...Object.keys(read()).map(n=>new Option(n,n)));}
+function safe(fn){return async()=>{try{await fn();}catch(e){report(e.message);}};}
+$('projectSave').onclick=safe(()=>{const p=snapshot();validate(p);const all=read();Object.defineProperty(all,p.name,{value:p,enumerable:true,configurable:true,writable:true});localStorage.setItem(key,JSON.stringify(all));refresh();report('Proje kaydedildi');});
+$('projectLoad').onclick=safe(()=>restore(read()[$('projectList').value]));
+$('projectExport').onclick=safe(()=>{const p=snapshot();validate(p);const u=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='turk-destani-proje.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);});
+$('projectImport').onchange=safe(async()=>{const f=$('projectImport').files[0];if(!f)return;if(f.size>2000000)throw Error('Proje dosyası çok büyük');restore(JSON.parse(await f.text()));});
+$('recordStart').onclick=safe(()=>{if(recorder&&recorder.state!=='inactive')throw Error('Kayıt zaten sürüyor');const canvas=Array.from(document.querySelectorAll('canvas')).sort((a,b)=>b.width*b.height-a.width*a.height)[0];if(!canvas||!canvas.captureStream||!window.MediaRecorder)throw Error('Bu cihaz video kaydını desteklemiyor');const mime=['video/mp4','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));if(!mime)throw Error('Desteklenen video biçimi yok');const stream=canvas.captureStream(30),chunks=[];recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob(chunks,{type:mime}));const a=$('recordDownload');a.href=url;a.download='turk-destani.'+(mime.includes('mp4')?'mp4':'webm');a.hidden=false;report('Sessiz önizleme hazır: '+mime);};recorder.onerror=e=>report('Kayıt hatası');recorder.start(1000);report(canvas.width+'×'+canvas.height+' / hedef 30 FPS / sessiz kayıt');});
+$('recordStop').onclick=()=>{if(recorder&&recorder.state==='recording')recorder.stop();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&recorder&&recorder.state==='recording')recorder.stop();});
+try{refresh();}catch(e){report(e.message);}
+})();
+</script>
+"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
