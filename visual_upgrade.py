@@ -432,3 +432,38 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.17','v0.20')
+needle="function monster(c,n,t){const [body,glow,k]=monsters[n];"
+assert needle in s
+s=s.replace(needle,"""function monster(c,n,t){const [body,glow,k]=monsters[n];
+if(k===0||k===4||k===5){c.save();const phase=Math.max(0,Math.sin(t*4));E(c,0,0,65,10,'#22222255');
+for(const i of [-1,1]){c.save();c.translate(i*27,-70);c.rotate(i*phase*.12);P(c,'M-19 0H19L26 62H-26Z',body);P(c,'M-26 50H26V66H-26Z','#34343a');c.restore();}
+P(c,k===5?'M-35 -160L0 -190 35 -160 62 -45 0 -65 -62 -45Z':'M-55 -155L0 -180 55 -155 45 -65 -45 -65Z',body);
+for(const i of [-1,1]){c.save();c.translate(i*45,-140);c.rotate(i*(.25+phase*.85));P(c,'M-22 0H22L17 48H-17Z',body);c.translate(0,45);c.rotate(i*phase*.4);P(c,k===4?'M-18 0H18L30 65 0 50 -30 65Z':'M-16 0H16L24 44H-24Z',body);c.restore();}
+P(c,k===0?'M-38 -175L-55 -235 -12 -205 0 -245 12 -205 55 -235 38 -175 0 -150Z':k===4?'M-40 -175L-30 -240 0 -215 30 -240 40 -175 0 -145Z':'M-35 -175L-70 -220 -22 -205 0 -235 22 -205 70 -220 35 -175 0 -145Z',body);
+for(const i of [-1,1])E(c,i*15,-179,8,4,glow);
+for(let j=0;j<4;j++){const y=-145+j*20;P(c,'M-22 '+y+'l22 9 22 -9 -22 18Z',glow,body,2);}
+c.restore();return;}
+""",1)
+needle="if(night&&n<8){c.fillStyle='#17264055';"
+assert needle in s
+s=s.replace(needle,"""if(n===1||n===6){for(let i=0;i<7;i++){let x=18+i*81,y=745+(i%3)*12;poly(c,'M'+x+' '+y+'h42v7h-42Z','#68513d');poly(c,'M'+x+' '+(y-24)+'h5v38h-5Z','#594637');}}
+if(n===2){for(let i=0;i<20;i++){let x=(i*113)%540,y=720+(i*67)%230;poly(c,'M'+x+' '+y+'l12 -9 19 8 -12 7Z','#534941');}}
+if(n===4||n===5){for(let i=0;i<6;i++){let x=i*98-20;poly(c,'M'+x+' 960l14 -95 8 95Z','#263f35');}}
+if(night&&n<8){c.fillStyle='#17264055';""",1)
+s+="""
+<script>
+(function(){
+const panel=document.createElement('section');panel.innerHTML='<h3>Savaş animasyon testi</h3><button id="combatPreview">Saldırı ve darbe testi</button><button id="combatReset">Sıfırla</button><p id="combatState"></p>';document.getElementById('artGallery').after(panel);
+let start=null;const $=id=>document.getElementById(id),prior=window.destanShot;
+$('combatPreview').onclick=()=>{start=performance.now();$('castMove').value='Düello';$('castMove').dispatchEvent(new Event('change'));};
+$('combatReset').onclick=()=>{start=null;$('combatState').textContent='';};
+window.destanShot=function(c,t,hero){if(start===null)return prior(c,t,hero);const elapsed=(performance.now()-start)/1000;const stages=['Hazırlık','Saldırı','İsabet','Darbe tepkisi','Toparlanma'];const bounds=[.7,1.3,1.5,2.2,3];let i=bounds.findIndex(v=>elapsed<v);if(i<0){start=null;$('combatState').textContent='Test tamamlandı';return prior(c,t,hero);}$('combatState').textContent=stages[i];const phase=[.1,.65,.85,1.15,1.8][i];prior(c,phase,hero);if(i===2){c.save();c.strokeStyle='#ffdb91';c.lineWidth=4;for(let j=0;j<8;j++){let a=j*Math.PI/4;c.beginPath();c.moveTo(320,680);c.lineTo(320+Math.cos(a)*35,680+Math.sin(a)*35);c.stroke();}c.restore();}};
+})();
+</script>
+"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
