@@ -226,3 +226,33 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.9','v0.10')
+s=s.replace('<label>Kamera <select id="cinema">','<label>Mekân <select id="worldArt"><option>Mevcut</option><option>H1 Aşağı Oba</option><option>H2 Kül Vadisi</option><option>H3 Taşlı Yol</option><option>H4 Lanetli Orman</option><option>H5 Kayıp Koruluk</option><option>H6 Kutluşehir</option><option>H7 Zirve</option><option>Karakol</option><option>Taş Arşivi</option><option>Oba içi</option><option>Mağara</option></select></label><label>Işık <select id="worldLight"><option>Gündüz</option><option>Gün batımı</option><option>Gece</option></select></label><label>Kamera <select id="cinema">')
+s=s.replace('function scenery(t){','function scenery(t){if(window.paintWorld&&window.paintWorld(g,t))return;',1)
+s+="""<script>
+(function(){
+function poly(c,d,f,stroke){let p=new Path2D(d);c.fillStyle=f;c.fill(p);if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke(p);}}
+function ellipse(c,x,y,a,b,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill();}
+function grad(c,y,h,a,b){let g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,a);g.addColorStop(1,b);return g;}
+function tree(c,x,y,h,kind,t){c.save();c.translate(x,y);c.scale(h/200,h/200);poly(c,'M-10 0L-5 -155 9 -155 15 0Z','#574537');for(let i=0;i<4;i++){let z=-65-i*35,w=65-i*10,dx=Math.sin(t*.8+x)*3;poly(c,'M'+(-w+dx)+' '+z+'L'+dx+' '+(z-85)+'L'+(w+dx)+' '+z+'Z',kind,'#33483c');}c.restore();}
+window.paintWorld=function(c,t){const e=document.getElementById('worldArt');if(!e||e.value==='Mevcut')return false;const n=e.selectedIndex,l=document.getElementById('worldLight').selectedIndex;const night=l===2,dusk=l===1;
+c.save();c.fillStyle=grad(c,0,650,night?'#111d36':dusk?'#784d69':'#668fa9',night?'#48536a':dusk?'#f0b27d':'#e4d9b6');c.fillRect(0,0,540,960);
+ellipse(c,410,150,35,35,night?'#d7e3e8':'#f9dfa1');
+if(night)for(let i=0;i<55;i++)ellipse(c,(i*137)%540,30+(i*73)%320,1,1,'#e1e8e9');
+const palettes=[['#788c79','#61705a'],['#9a8275','#77645c'],['#84929a','#65716f'],['#536d62','#394f43'],['#7a9281','#526d58'],['#8b8a86','#766c5c'],['#b0c3ce','#859ba9']];
+const p=palettes[Math.min(n-1,6)];for(let k=0;k<3;k++){let d='M0 620';for(let i=0;i<=9;i++)d+='L'+i*60+' '+(370+k*70+Math.sin(i*2.3+k)*95);d+='L540 760H0Z';poly(c,d,k===0?'#9ba9a9':p[k%2]);}
+c.fillStyle=grad(c,600,360,p[0],p[1]);c.fillRect(0,600,540,360);poly(c,'M195 960Q300 760 260 620L300 620Q340 760 410 960Z','#b2a18a');
+if(n===1){for(let i=0;i<4;i++){let x=10+i*135,y=630+(i%2)*35;c.save();c.translate(x,y);poly(c,'M0 0Q55 -110 110 0V65H0Z','#d6c09a','#65513d');poly(c,'M42 65V15H68V65Z','#554032');for(let j=1;j<5;j++)poly(c,'M'+j*20+' 0v65h2V0Z','#a68d68');c.restore();}}
+if(n===2||n===7){for(let i=0;i<22;i++){let x=(i*137+t*12)%540,y=400+(i*83)%500;ellipse(c,x,y,2,2,n===7?'#eef4f5':'#e4a276');}if(n===7)for(let i=0;i<5;i++)poly(c,'M'+i*120+' 530l60 -130 60 130 -45 -30 -15 12 -15 -12Z','#e2ebed');}
+if(n===3){poly(c,'M0 680H540V720H0Z','#7c9298');poly(c,'M0 680Q100 560 220 680L200 700Q100 610 0 700Z','#8b8980','#555b59');poly(c,'M320 680Q440 560 540 680V700Q440 610 340 700Z','#8b8980','#555b59');}
+if(n===4||n===5){for(let i=0;i<10;i++)tree(c,i*65-20,700+(i%3)*30,230+(i%4)*45,n===4?'#304c43':'#52765a',t);if(n===5){ellipse(c,270,520,100,120,'#9cc4a344');for(let i=0;i<18;i++)ellipse(c,(i*97+t*5)%540,450+(i*71)%350,3,3,'#c6dfab');}}
+if(n===6){for(let i=0;i<6;i++){let x=i*95,y=530+(i%2)*45;poly(c,'M'+x+' '+y+'h85v180h-85Z','#9c9587','#625e57');poly(c,'M'+(x-5)+' '+y+'l48 -55 48 55Z','#65564b');for(let j=0;j<3;j++)poly(c,'M'+(x+10+j*23)+' '+(y+35)+'h12v30h-12Z',night?'#e8b96c':'#555b59');}}
+if(n>=8){c.fillStyle=grad(c,0,960,n===10?'#80664b':'#393e42','#645747');c.fillRect(0,0,540,960);for(let y=0;y<650;y+=55)for(let x=-30;x<540;x+=90)poly(c,'M'+(x+(y%110?40:0))+' '+y+'h86v51h-86Z',n===10?'#917353':'#55585a','#414345');poly(c,'M0 660H540V960H0Z','#776653');if(n===9){for(let x of [30,360]){poly(c,'M'+x+' 210h150v440h-150Z','#49382d');for(let y=250;y<650;y+=80){poly(c,'M'+x+' '+y+'h150v8h-150Z','#b08a58');for(let j=0;j<7;j++)poly(c,'M'+(x+j*20)+' '+(y-42)+'h15v40h-15Z',j%2?'#8d6550':'#a38d60');}}}else if(n===11){poly(c,'M0 0H540V660L440 520 380 160 270 110 150 190 90 550 0 660Z','#34383b');}else{poly(c,'M200 280Q270 200 340 280V660H200Z','#302b28');}for(let x of [100,440]){let glow=c.createRadialGradient(x,450,2,x,450,110);glow.addColorStop(0,'#ffbd6b88');glow.addColorStop(1,'#ffbd6b00');c.fillStyle=glow;c.fillRect(x-110,340,220,220);ellipse(c,x,450,8,15+Math.sin(t*8)*4,'#ffb85b');}}
+if(night&&n<8){c.fillStyle='#17264055';c.fillRect(0,0,540,960);}c.restore();return true;};
+})();
+</script>"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
