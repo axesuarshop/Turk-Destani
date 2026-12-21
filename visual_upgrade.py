@@ -467,3 +467,43 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+# v0.25: director validation, speech acting and local audio mixer.
+s=p.read_text().replace('v0.20','v0.25')
+needle="if(map[k]){state[map[k]]=v;continue;}"
+assert needle in s
+s=s.replace(needle,"""if(map[k]){const ids={world:'worldArt',light:'worldLight',cast:'castChoice',camera:'cinema',face:'castExpression',move:'castMove'};const el=$(ids[map[k]]);if(!el||!Array.from(el.options).some(o=>o.value.toLocaleLowerCase('tr')===v.toLocaleLowerCase('tr'))){errors.push('Satır '+(i+1)+': geçersiz '+k+' — '+v);continue;}state[map[k]]=v;continue;}""",1)
+needle="function stop(){window.destanTimeline=null;token++;"
+assert needle in s
+s=s.replace(needle,"function stop(){window.destanSpeaking=null;window.destanTimeline=null;token++;",1)
+needle="const k=q.name.toLocaleUpperCase('tr'),hero=k==='ARAN',narrator=k==='ANLATICI'||k==='SES';"
+assert needle in s
+s=s.replace(needle,needle+"window.destanSpeaking=narrator?null:q.name;",1)
+needle="window.destanDrawHuman(c,t,a.name,a.dir,a.face,false,a.move);"
+assert needle in s
+s=s.replace(needle,"window.destanDrawHuman(c,t,a.name,a.dir,a.face,window.destanSpeaking===a.name,a.move);",1)
+s+="""
+<script>
+(function(){
+const panel=document.createElement('section');panel.innerHTML='<h3>Ses ve müzik mikseri</h3><label>Müzik <input id="mixMusic" type="file" accept="audio/*"></label><label>Ses düzeyi <input id="mixMusicVol" type="range" min="0" max="100" value="30"></label><label><input id="mixLoop" type="checkbox" checked> Döngü</label><button id="mixPlay">Müziği başlat</button><button id="mixStop">Durdur</button><label>Efekt <input id="mixEffect" type="file" accept="audio/*"></label><label>Efekt düzeyi <input id="mixEffectVol" type="range" min="0" max="100" value="70"></label><button id="mixFxPlay">Efekti oynat</button><label>Türkçe cihaz sesi <select id="mixVoice"><option value="">Varsayılan</option></select></label><label>Konuşma hızı <input id="mixRate" type="range" min="70" max="130" value="100"></label><p id="mixStatus"></p>';document.getElementById('artGallery').after(panel);
+const $=id=>document.getElementById(id),music=new Audio(),fx=new Audio();let urls={};
+function load(input,a,key){const f=$(input).files[0];if(!f)return;a.pause();if(urls[key])URL.revokeObjectURL(urls[key]);urls[key]=URL.createObjectURL(f);a.src=urls[key];$('mixStatus').textContent=f.name+' hazır';}
+$('mixMusic').onchange=()=>load('mixMusic',music,'music');$('mixEffect').onchange=()=>load('mixEffect',fx,'fx');
+function play(a){if(!a.src){$('mixStatus').textContent='Önce ses dosyası seçin';return;}a.play().catch(e=>$('mixStatus').textContent='Oynatma hatası: '+e.message);}
+$('mixMusicVol').oninput=()=>music.volume=+$('mixMusicVol').value/100;$('mixEffectVol').oninput=()=>fx.volume=+$('mixEffectVol').value/100;$('mixLoop').onchange=()=>music.loop=$('mixLoop').checked;
+music.volume=.3;fx.volume=.7;music.loop=true;
+$('mixPlay').onclick=()=>play(music);$('mixStop').onclick=()=>{music.pause();music.currentTime=0;fx.pause();};$('mixFxPlay').onclick=()=>{fx.currentTime=0;play(fx);};
+function voices(){if(!window.speechSynthesis)return;const sel=$('mixVoice'),old=sel.value;sel.replaceChildren(new Option('Varsayılan',''),...speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('tr')).map(v=>new Option(v.name,v.voiceURI)));sel.value=old;}
+if(window.speechSynthesis){voices();speechSynthesis.addEventListener('voiceschanged',voices);}
+window.destanConfigureVoice=function(u){u.rate=+$('mixRate').value/100;const v=window.speechSynthesis.getVoices().find(v=>v.voiceURI===$('mixVoice').value);if(v)u.voice=v;};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){music.pause();fx.pause();}});
+})();
+</script>
+"""
+needle="u.lang='tr-TR';u.onend=advance;"
+assert needle in s
+s=s.replace(needle,"u.lang='tr-TR';if(window.destanConfigureVoice)window.destanConfigureVoice(u);u.onend=advance;",1)
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
