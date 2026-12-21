@@ -652,3 +652,19 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.34','v0.35')
+s+="""
+<script>
+(function(){
+const drafts=["MEKÂN: H1 Aşağı Oba\\nANLATICI: Aran gözlerini yeniden açtığında baskının geride bıraktığı yıkımla karşı karşıyaydı. Eşik'ten dönmüştü ama ailesi ortada yoktu.\\nAran: Ana! Baba!\\nYÜRÜ: 6\\nANLATICI: Cevap gelmedi. Aran yıkıntıları araştırmaya başladı. Her iz, ailesine ulaşmak için yeni bir umut demekti.\\nBEKLE: 4\\nANLATICI: Annesinin bileziğiyle karşılaşınca durdu. Ailesinden kalan bu hatıra, araştırmasının yönünü değiştirecekti.\\nAran: Annemin bileziği... Burada ne işi var?\\nANLATICI: Bilezikle bağlantılı görüntü ve çevredeki fiziksel izler, Kül Vadisi yönünü işaret ediyordu. Ancak Aran'ın önünde henüz aşması gereken engeller vardı.\\nYÜRÜ: 8\\nAran: Sizi bulmadan durmayacağım.\\nANLATICI: Aran artık yalnızca baskından kurtulan bir adam değildi. Ailesinin başına ne geldiğini öğrenmek için yola çıkmıştı. Fakat obanın çevresindeki tehlike henüz sona ermemişti.\\nBEKLE: 5\\nANLATICI: Kargan'a ulaşmak için önce bölgedeki tehditle yüzleşmesi gerekecekti.","MEKÂN: H1 Aşağı Oba\\nKARAKTER: Tulu\\nANLATICI: Aran'ın ailesini arayışı, onu Şirdakbek yoluna çıkardı. Kargın ve Tulu ile karşılaşması, bölgedeki tehdidin sürdüğünü ortaya koydu.\\nAran: Baskının ardından hâlâ tehlike var mı?\\nTulu: Çevreyi araştırmalısın.\\nYÜRÜ: 5\\nANLATICI: Aran, kül izcileri, kara tırnaklar ve kül çağıranlarla karşılaştı. Bölgeyi temizlemek için peş peşe mücadele etti.\\nSAVAŞ: 10\\nANLATICI: Araştırmasının ardından Tulu'ya döndü. İri ayak izleri ve Kargan'ın gözcüleri, asıl tehdide giden yolu belirginleştiriyordu.\\nKARAKTER: Kül Yutan Kargan\\nYÜRÜ: 5\\nANLATICI: Nihayet Kül Yutan Kargan karşısındaydı. Aran'ın yoluna devam edebilmesi için bu engeli aşması gerekiyordu.\\nAran: Yolumu kesemeyeceksin.\\nSAVAŞ: 12\\nANLATICI: Kargan yenildi. Aran'ın önündeki yol açılmıştı. Ancak ailesine ilişkin cevaplar hâlâ uzaktaydı.\\nÇIKIŞ: 5\\nANLATICI: Bir sonraki durağı Kül Vadisi'ydi.","MEKÂN: H2 Kül Vadisi\\nANLATICI: Aran Kül Vadisi'ne ulaştığında ailesinin izlerini takip etmeyi sürdürdü. Burada karşılaştığı bozulma, araştırmasını daha da karmaşık hâle getirdi.\\nKARAKTER: Aru\\nAran: Burada neler oluyor?\\nAru: Bölgedeki bozulmayı araştırıyorum.\\nANLATICI: Aru'nun araştırmasıyla Aran'ın izlediği kaçak kafile güzergâhı örtüşüyordu.\\nAran: O hâlde aynı yolu araştırmalıyız.\\nYÜRÜ: 8\\nANLATICI: Aran iki ayrı araştırmanın bulgularını birleştirdi. Kafile güzergâhını takip ettikçe yolun üzerindeki tehlikeler de arttı.\\nBEKLE: 4\\nANLATICI: Kül sırtına ulaştıklarında yollarını bölgesel bozulmadan etkilenmiş bir muhafız kesti.\\nKARAKTER: Çorak Alaz Muhafızı\\nAran: Geçmemiz gerekiyor.\\nANLATICI: Fakat muhafızın bulunduğu geçidi aşmak kolay olmayacaktı.\\nBEKLE: 5"],select=document.getElementById('canonEpisode'),button=document.createElement('button'),status=document.createElement('p');button.textContent='Hazır bölüm taslağını aç';select.after(button,status);
+function refresh(){const i=Number(select.value);button.disabled=i<1||i>3;status.textContent=button.disabled?'':'Uyarlama taslağı; süre ve görsel prova bekliyor.';}
+select.addEventListener('change',refresh);refresh();
+button.onclick=()=>{const editor=document.getElementById('directorText');if(editor.value.trim()&&!confirm('Düzenleyicideki metin değiştirilsin mi?'))return;editor.value=drafts[Number(select.value)-1];document.getElementById('directorBuild').click();};
+})();
+</script>
+"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
