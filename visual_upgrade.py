@@ -614,3 +614,24 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.32','v0.33')
+needle="const input=document.getElementById('speechFile'),btn=document.getElementById('speechPlay'),audio=new Audio();let ctx,analyser,source,url,buffer;"
+assert needle in s
+s=s.replace(needle,needle+"""
+let speechDestination;
+async function prepareSpeech(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=512;source=ctx.createMediaElementSource(audio);source.connect(analyser);analyser.connect(ctx.destination);speechDestination=ctx.createMediaStreamDestination();analyser.connect(speechDestination);buffer=new Float32Array(analyser.fftSize);}await ctx.resume();}
+window.destanSpeechStream=async()=>{await prepareSpeech();return speechDestination.stream;};
+""",1)
+needle="if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();analyser=ctx.createAnalyser();analyser.fftSize=512;source=ctx.createMediaElementSource(audio);source.connect(analyser);analyser.connect(ctx.destination);buffer=new Float32Array(analyser.fftSize);}await ctx.resume();await audio.play();"
+assert needle in s
+s=s.replace(needle,"await prepareSpeech();await audio.play();",1)
+needle="for(const track of audio.getAudioTracks())stream.addTrack(track.clone());"
+assert needle in s
+s=s.replace(needle,"""const speech=await window.destanSpeechStream();const C=window.AudioContext||window.webkitAudioContext;const merge=new C();const destination=merge.createMediaStreamDestination();for(const input of [audio,speech])merge.createMediaStreamSource(input).connect(destination);await merge.resume();for(const track of destination.stream.getAudioTracks())stream.addTrack(track.clone());stream.destanMerge=merge;""",1)
+s=s.replace("stream.getTracks().forEach(t=>t.stop());if(url)","stream.getTracks().forEach(t=>t.stop());if(stream.destanMerge)stream.destanMerge.close();if(url)",1)
+s=s.replace("Müzik ve efektleri kayda al","Yüklenen konuşma, müzik ve efektleri kayda al",1)
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
