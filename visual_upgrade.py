@@ -382,3 +382,28 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+# Consolidated multi-actor preview; preserve legacy mode.
+s=p.read_text().replace('v0.15','v0.16')
+needle="window.destanShot=function(c,t,hero){const n=document.getElementById('castChoice').value"
+assert needle in s
+s=s.replace(needle,"window.destanDrawHuman=draw;window.destanHumanNames=Object.keys(colors);"+needle,1)
+s+="""
+<script>
+(function(){
+const panel=document.createElement('section');panel.innerHTML='<h3>Çoklu karakter sahnesi</h3><label><input type="checkbox" id="multiEnabled"> Çoklu sahne etkin</label><textarea id="multiData" rows="6" style="width:100%" placeholder="Aran;150;790;Ön;Yürü;Nötr"></textarea><button id="multiApply">Sahneyi uygula</button><button id="multiSave">Kaydet</button><button id="multiLoad">Yükle</button><label>Kamera takibi <select id="multiFollow"><option>Genel</option></select></label><p id="multiStatus"></p>';
+document.getElementById('artGallery').after(panel);
+const $=id=>document.getElementById(id);let actors=[],cx=270,cy=690,z=1;
+function parse(text){const result=[],names=new Set();for(const [i,line] of text.split(/\\r?\\n/).entries()){if(!line.trim())continue;const [name,x,y,dir='Ön',move='Bekle',face='Nötr']=line.split(';').map(v=>v.trim());if(!window.destanHumanNames.includes(name)||names.has(name)||!x||!y||!Number.isFinite(+x)||!Number.isFinite(+y)||+x<0||+x>540||+y<200||+y>960||!['Ön','Sol yan','Sağ yan','Arka'].includes(dir)||!['Bekle','Yürü','Saldır','Düş'].includes(move)||!['Nötr','Mutlu','Öfkeli','Üzgün','Şaşkın'].includes(face))throw Error('Geçersiz karakter veya konum: satır '+(i+1));names.add(name);result.push({name,x:+x,y:+y,dir,move,face});}if(!result.length||result.length>12)throw Error('1–12 karakter gerekli');return result;}
+function apply(){try{const next=parse($('multiData').value);actors=next;const sel=$('multiFollow');sel.replaceChildren(new Option('Genel','Genel'),...actors.map(a=>new Option(a.name,a.name)));$('multiStatus').textContent=actors.length+' karakter hazır';return true;}catch(e){$('multiStatus').textContent=e.message;return false;}}
+$('multiApply').onclick=apply;
+$('multiSave').onclick=()=>{if(apply())try{localStorage.setItem('destan.multi.v1',$('multiData').value);$('multiStatus').textContent='Sahne kaydedildi';}catch(e){$('multiStatus').textContent='Kayıt başarısız';}};
+$('multiLoad').onclick=()=>{try{const v=localStorage.getItem('destan.multi.v1');if(v===null)throw Error('Kayıt yok');$('multiData').value=v;apply();}catch(e){$('multiStatus').textContent=e.message;}};
+const previous=window.destanShot;window.destanShot=function(c,t,hero){if(!$('multiEnabled').checked||!actors.length)return previous(c,t,hero);const target=actors.find(a=>a.name===$('multiFollow').value);cx+=((target?target.x:270)-cx)*.08;cy+=((target?target.y-95:690)-cy)*.08;z+=((target?1.45:1)-z)*.08;c.save();c.translate(270,690);c.scale(z,z);c.translate(-cx,-cy);for(const a of [...actors].sort((a,b)=>a.y-b.y)){c.save();c.translate(a.x+(a.move==='Yürü'?Math.sin(t*.7)*24:0),a.y);c.scale(a.y/790,a.y/790);window.destanDrawHuman(c,t,a.name,a.dir,a.face,false,a.move);c.restore();}c.restore();};
+})();
+</script>
+"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
