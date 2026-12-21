@@ -256,3 +256,27 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.10','v0.11')
+# Refine the existing vector renderers without replacing character identities.
+s=s.replace("c.fillStyle='#e2b68e';c.strokeStyle", "c.fillStyle='#e2b68e';c.strokeStyle")
+s=s.replace("c.fillStyle='#e2b68e';c.strokeStyle='#302923';", "const skin=c.createLinearGradient(-30,-145,30,-145);skin.addColorStop(0,'#b98262');skin.addColorStop(.48,'#f0c8a0');skin.addColorStop(1,'#d39a74');c.fillStyle=skin;c.strokeStyle='#302923';")
+s=s.replace("E(c,0,-151,n==='Barskan'?34:29,n==='Tulu'?36:31,'#e0b38b');", """const skin=c.createLinearGradient(-34,-151,34,-151);skin.addColorStop(0,'#bc8868');skin.addColorStop(.5,'#efc49b');skin.addColorStop(1,'#d39c78');E(c,0,-151,n==='Barskan'?34:29,n==='Tulu'?36:31,skin);E(c,-21,-137,6,3,'#bd786655');E(c,21,-137,6,3,'#bd786655');""")
+s=s.replace("E(c,i*11+1,-150,4,5,'#302722');", "E(c,i*11+1,-150,4,5,'#302722');E(c,i*11+2,-152,1.5,1.5,'#fff');")
+s=s.replace("P(c,'M-34 -65H34V-56H-34Z','#50382d');", """for(let j=0;j<4;j++){let x=-23+j*15;P(c,'M'+x+' -85l3 18 2 -18Z','#30292322',cloth,1);}P(c,'M-34 -65H34V-56H-34Z','#50382d');""")
+# Terrain details, deterministic placement to avoid flicker.
+needle="if(night&&n<8){c.fillStyle='#17264055';"
+assert needle in s
+s=s.replace(needle,"""if(n<8){
+for(let i=0;i<100;i++){let x=(i*137)%540,y=740+(i*73)%220,k=(y-700)/260;ellipse(c,x,y,2+k*4,1+k*1.5,n===7?'#dce7e9':n===2?'#54463e55':'#403c3255');}
+if(n===1||n===4||n===5){for(let i=0;i<22;i++){let x=(i*97)%540,y=790+(i*43)%165,dx=Math.sin(t*1.8+i)*3;c.strokeStyle=n===4?'#263f32':'#536244';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dx,y-12,x+dx+4,y-19);c.stroke();}}
+if(n===6){for(let i=0;i<6;i++){let x=i*95,y=530+(i%2)*45;for(let j=0;j<5;j++){c.strokeStyle='#625e5744';c.lineWidth=1;c.beginPath();c.moveTo(x,y+65+j*20);c.lineTo(x+85,y+65+j*20);c.stroke();}}}
+if(n===4||n===5){for(let i=0;i<4;i++){let y=570+i*45;ellipse(c,270+Math.sin(t*.2+i)*55,y,270,12,'#d4e0d018');}}
+}
+if(night&&n<8){c.fillStyle='#17264055';""")
+# Grounded contact shadows for the cast and a mild cinematic vignette.
+s=s.replace("c.translate(405-q*25,790);if(profiles[a])", "c.translate(405-q*25,790);E(c,0,0,profiles[a]?43:68,9,'#161b2344');if(profiles[a])")
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
