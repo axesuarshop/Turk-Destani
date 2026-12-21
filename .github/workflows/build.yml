@@ -13,6 +13,9 @@ jobs:
       - name: ZIP dosyasini cikart
         run: unzip -o Turk_Destani_Android_Kaynak.zip -d proje
 
+      - name: Apply visual upgrade
+        run: python3 visual_upgrade.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
