@@ -407,3 +407,28 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+# v0.17: visual differentiation, provisional art profiles, independent motion.
+s=p.read_text().replace('v0.16','v0.17')
+needle="function draw(c,t,n,dir,face,talk,move){const [cloth,hair]=colors[n]"
+assert needle in s
+s=s.replace(needle,"""const artProfiles={Aran:[1,1,0,0],Aru:[.91,.96,1,0],Alçin:[.94,1.02,2,0],Temür:[1.12,1.06,0,2],Kargın:[1.16,1.03,2,1],Tulu:[.91,.94,0,2],Barskan:[1.19,1.08,1,1],Koray:[1.03,.97,2,1],Bögü:[.94,1.01,0,2],Kutalmış:[1.08,1,1,1],'Ayaz Karahan':[1.2,1.1,2,1]};
+function draw(c,t,n,dir,face,talk,move){const profile=artProfiles[n]||[1,1,0,0];const [cloth,hair]=colors[n]""",1)
+needle="c.save();if(dir==='Sol yan')c.scale(-1,1);"
+assert needle in s
+s=s.replace(needle,"c.save();c.scale(profile[0],profile[1]);if(dir==='Sol yan')c.scale(-1,1);",1)
+needle="oval(c,0,-145,side?23:30,32,'#e2b68e');"
+assert needle in s
+s=s.replace(needle,"""oval(c,0,-145,side?23:30,32,'#e2b68e');
+if(!back){oval(c,-(side?18:29),-143,5,8,'#c99b76');if(!side)oval(c,29,-143,5,8,'#c99b76');if(profile[3])path(c,profile[3]===2?'M-24 -134Q0 -115 24 -134L17 -108Q0 -94 -17 -108Z':'M-23 -132Q0 -116 23 -132L15 -117Q0 -110 -15 -117Z',hair);if(profile[2]===1)path(c,'M-28 -161Q-40 -142 -28 -121L-21 -150Z',hair);if(profile[2]===2)path(c,'M-25 -169Q0 -190 27 -166L18 -160 -8 -172Z',hair);}
+""",1)
+needle="for(const i of [-1,1]){if(side&&i===-1)continue;"
+assert needle in s
+s=s.replace(needle,"""if(profile[0]>1.1){path(c,'M-29 -113L-14 -120 -9 -102 -31 -97Z','#72675a');path(c,'M29 -113L14 -120 9 -102 31 -97Z','#72675a');}
+path(c,'M-29 -62H29V-54H-29Z','#46352b');path(c,'M-5 -63H5V-53H-5Z','#c5a36a');
+for(const i of [-1,1]){if(side&&i===-1)continue;""",1)
+s=s.replace("c.translate(a.x+(a.move==='Yürü'?Math.sin(t*.7)*24:0),a.y);","c.translate(a.x+(a.move==='Yürü'?Math.sin(t*.7)*24:0)+(a.move==='Saldır'?Math.pow(Math.max(0,Math.sin(t*5)),2)*16:0),a.y);")
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
