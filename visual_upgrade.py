@@ -537,3 +537,38 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+# v0.30: approved episode outline, not invented dialogue.
+s=p.read_text().replace('v0.29','v0.30')
+s+="""
+<script>
+(function(){
+const episodes=[
+['Küller İçinde','Baskın; Tamga; Eşik ve Ses. Tamga basan kişinin kimliği açıklanmaz.'],
+['Aile Yadigârları','Aran yeniden uyanır; annesinin bileziği ve izler.'],
+['Kül Yutan Kargan','Şirdakbek; Kargın ve Tulu; Kargan öncesi Küller Yeniden Tütüyor; Kargan karşılaşması.'],
+['Kül Vadisi','Aru; bölgesel bozulma; kafile güzergâhı.'],
+['Çorak Alaz Muhafızı','Kül sırtındaki karşılaşma.'],
+['İftira','Yoltaş; Alçin; karakol kayıtları.'],
+['Bir Babanın Ardından','Babanın ölümünün kayıtlardan doğrulanması; Kırık Taşın Gözü.'],
+['Hain','Barskan pususu; Koray bağlantısı.'],
+['Yelbegenin Gölgesi','Orman kalbindeki karşılaşma.'],
+['Annenin Hatırası','Temür, annenin ölümüne ilişkin şahsi tanıklığını aktarır.'],
+['Köklerarası Bekçi','Koruluk koruyucusuyla karşılaşma.'],
+['Kutluşehir’in Sırrı','Taş Arşivi; Bögü; Kutalmış; emanet.'],
+['Ayaz Karahan','Ayaz ile yüzleşme.'],
+['Kapının Ardındaki Varlık','Sargun kimliğinin açığa çıkması.'],
+['Son Sipahi','Kara Yankı, Zirve Yarması, Sargun sırasıyla; Sargun öldürülmez, kapının ardına itilir; canlı bağ.']];
+const panel=document.createElement('section');panel.innerHTML='<h3>15 bölümlük hikâye planı</h3><select id="canonEpisode"></select><p id="canonOutline"></p><p>Onaylı olay iskeleti; tamamlanmış senaryo değildir.</p><button id="episodeDraftSave">Bölüm senaryosunu kaydet</button><button id="episodeDraftLoad">Bölüm senaryosunu aç</button><p id="episodeDraftStatus"></p>';document.getElementById('artGallery').after(panel);
+const $=id=>document.getElementById(id),sel=$('canonEpisode');sel.replaceChildren(...episodes.map((e,i)=>new Option((i+1)+'. '+e[0],String(i))));
+function show(){$('canonOutline').textContent=episodes[Number(sel.value)][1];}
+sel.onchange=show;show();
+$('episodeDraftSave').onclick=()=>{try{localStorage.setItem('destan.episode.draft.'+sel.value,$('directorText').value);$('episodeDraftStatus').textContent='Taslak kaydedildi';}catch(e){$('episodeDraftStatus').textContent=e.message;}};
+$('episodeDraftLoad').onclick=()=>{try{const v=localStorage.getItem('destan.episode.draft.'+sel.value);if(v===null){$('episodeDraftStatus').textContent='Bu bölümün senaryosu henüz yok';return;}if($('directorText').value.trim()&&!confirm('Mevcut düzenleyici metni değiştirilsin mi?'))return;$('directorText').value=v;$('episodeDraftStatus').textContent='Taslak açıldı';}catch(e){$('episodeDraftStatus').textContent=e.message;}};
+})();
+</script>
+"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
