@@ -635,3 +635,20 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.33','v0.34')
+s+="""
+<script>
+(function(){
+const pilot="MEKÂN: H1 Aşağı Oba\\nIŞIK: Gece\\nANLATICI: Aşağı Oba alevler içindeydi. Aran'ın bildiği dünya, gözlerinin önünde yok oluyordu.\\nAran: Ana! Baba! Neredesiniz?\\nYÜRÜ: 5\\nANLATICI: Aran ailesini aradı. Fakat baskının ortasında hayatta kalmak bile giderek imkânsızlaşıyordu.\\nAran: Hayır! Burada olmalılar!\\nANLATICI: Aldığı yaralar onu yere serdi. O anda kimliğini bilmediği biri, bedenine Tamga'yı bastı.\\nBEKLE: 5\\nANLATICI: Aran'ın gözleri kapandı. Alevlerin uğultusu kesildi. Fakat ölüm, onun için son değildi.\\nMEKÂN: Mevcut\\nANLATICI: Kendini yaşayanların dünyasına benzemeyen bir yerde, Eşik'te buldu.\\nAran: Ben neredeyim?\\nBEKLE: 3\\nSes: Ölümlü, burada işin yok.\\nAran: Sen kimsin?\\nSes: Yaşayanların yoluna dön.\\nANLATICI: Aran cevap bekledi. Fakat karşısındaki Ses, kimliğini açıklamadı. Eşik onu kabul etmiyordu.\\nAran: Ailem... Onlara ne oldu?\\nBEKLE: 4\\nANLATICI: Soruları cevapsız kaldı. Geri dönmekten başka yolu yoktu. Tamga'nın anlamını da başına gelenlerin sebebini de henüz bilmiyordu.\\nÇIKIŞ: 5\\nANLATICI: Şimdi onu bekleyen şey, ardında bıraktığı obanın külleri ve ailesinin akıbetine dair bilinmezlikti.";
+const select=document.getElementById('canonEpisode'),button=document.createElement('button'),status=document.createElement('p');button.textContent='Hazır pilot senaryosunu aç';select.after(button,status);
+function refresh(){button.disabled=select.value!=='0';status.textContent=button.disabled?'Bu bölümün hazır senaryosu henüz tamamlanmadı.':'Pilot uyarlama taslağı hazır; ses ve görsel prova bekliyor.';}
+select.addEventListener('change',refresh);refresh();
+button.onclick=()=>{const editor=document.getElementById('directorText');if(editor.value.trim()&&!confirm('Düzenleyicideki metin değiştirilsin mi?'))return;editor.value=pilot;document.getElementById('directorBuild').click();};
+})();
+</script>
+"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
