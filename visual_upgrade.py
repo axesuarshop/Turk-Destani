@@ -168,3 +168,61 @@ p.write_text(s)
 for js in re.findall(r'<script>(.*?)</script>',s,re.S):
     with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
         tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
+
+s=p.read_text().replace('v0.8','v0.9')
+# Extend selectable cast without assigning unverified appearances to story canon.
+humans=['Kargın','Tulu','Barskan','Koray','Bögü','Kutalmış','Ayaz Karahan']
+bosses=['Çorak Alaz Muhafızı','Kırık Taşın Gözü','Yelbegenin Yedinci Gölgesi','Kara Yankı','Zirve Yarması','Sargun']
+names=humans+bosses
+for key in ['artChoice','castChoice']:
+    s=re.sub(r'(<select id="'+key+r'">)(.*?)(</select>)',lambda m:m[1]+m[2]+''.join('<option>'+n+'</option>' for n in names)+m[3],s,count=1,flags=re.S)
+s+="""<script>
+(function(){
+const prior=window.destanShot;
+const profiles={
+'Kargın':['#73604b','#49372b',1.05,1], 'Tulu':['#586a78','#a59b89',.87,1],
+'Barskan':['#763f39','#292522',1.12,0], 'Koray':['#a1804e','#49392d',.95,0],
+'Bögü':['#555b75','#b3aaa0',.9,1], 'Kutalmış':['#665078','#302a2b',1.03,1],
+'Ayaz Karahan':['#394d60','#22262d',1.16,0]};
+const monsters={
+'Çorak Alaz Muhafızı':['#98523b','#ffc06b',0],
+'Kırık Taşın Gözü':['#727c83','#9fe0e8',1],
+'Yelbegenin Yedinci Gölgesi':['#4c465f','#bd9de7',2],
+'Kara Yankı':['#323744','#a8b4de',3],
+'Zirve Yarması':['#8399a6','#e5f4ff',4],
+'Sargun':['#4b344b','#f0a0ae',5]};
+function P(c,d,f,st='#29262a',w=3){const p=new Path2D(d);c.fillStyle=f;c.strokeStyle=st;c.lineWidth=w;c.fill(p);c.stroke(p);}
+function E(c,x,y,rx,ry,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill();}
+function human(c,n,t){const [cloth,hair,size,beard]=profiles[n];c.scale(size,size);
+ E(c,0,0,36,8,'#25252555');
+ for(let i of [-1,1]){c.save();c.translate(i*15,-55);c.rotate(Math.sin(t*4)*i*.12);P(c,'M-10 0H10L13 48H-13Z','#493d35');P(c,'M-13 42H13L18 53H-16Z','#2d2826');c.restore();}
+ P(c,'M-26 -120Q0 -135 26 -120L38 -43Q0 -32 -38 -43Z',cloth);
+ P(c,'M-24 -118L0 -89 24 -118 17 -126 0 -101 -17 -126Z','#d0ad70');
+ for(let i=-25;i<30;i+=10)P(c,'M'+i+' -48l4 -5 4 5 -4 5Z','#d0ad70',cloth,1);
+ P(c,'M-34 -65H34V-56H-34Z','#50382d');P(c,'M-7 -67H7V-54H-7Z','#c5a15f');
+ for(let i of [-1,1]){c.save();c.translate(i*25,-112);c.rotate(i*(.15+Math.max(0,Math.sin(t*4))* .35));P(c,'M-9 0H9L12 43H-12Z',cloth);E(c,0,45,8,9,'#d7a780');c.restore();}
+ E(c,0,-151,n==='Barskan'?34:29,n==='Tulu'?36:31,'#e0b38b');
+ P(c,n==='Bögü'?'M-36 -165Q0 -202 36 -165L40 -155H-40Z':'M-30 -151Q-39 -190 0 -185Q36 -185 30 -151L15 -168 0 -160 -15 -170Z',hair);
+ for(let i of [-1,1]){E(c,i*11,-150,8,9,'#fff');E(c,i*11+1,-150,4,5,'#302722');}
+ if(beard)P(c,'M-25 -137Q0 -122 25 -137Q20 -101 0 -105Q-20 -101 -25 -137Z',hair);
+ if(n==='Ayaz Karahan')P(c,'M-35 -117L-47 -100 -28 -91 -15 -116Z M35 -117L47 -100 28 -91 15 -116Z','#a6afb4');
+}
+function monster(c,n,t){const [body,glow,k]=monsters[n];const pulse=Math.max(0,Math.sin(t*4));
+ E(c,0,0,65,10,'#22222255');
+ if(k===1){P(c,'M-65 -95L-80 -160 -35 -220 45 -215 80 -150 65 -80 0 -35Z',body);E(c,0,-145,37,24,glow);E(c,0,-145,14,19,'#20232a');return;}
+ if(k===2||k===3){P(c,'M0 -220Q-65 -200 -45 -130L-90 -30 -25 -60 0 -10 25 -60 90 -30 45 -130Q65 -200 0 -220Z',body);E(c,-17,-175,9,5,glow);E(c,17,-175,9,5,glow);return;}
+ for(let i of [-1,1]){c.save();c.translate(i*28,-65);c.rotate(i*.12);P(c,'M-20 0H20L26 60H-26Z',body);c.restore();}
+ P(c,'M-48 -155Q0 -185 48 -155L60 -60Q0 -25 -60 -60Z',body);
+ for(let i of [-1,1]){c.save();c.translate(i*45,-140);c.rotate(i*(.2+pulse*.65));P(c,'M-20 0H20L25 85H-25Z',body);c.restore();}
+ P(c,k===4?'M-45 -180L-25 -240 0 -210 25 -240 45 -180 25 -145 -25 -145Z':'M-38 -180L-65 -225 -15 -195 15 -195 65 -225 38 -180 25 -145 -25 -145Z',body);
+ E(c,-16,-174,9,5,glow);E(c,16,-174,9,5,glow);P(c,'M-8 -138L15 -115 -8 -90 18 -65',body,glow,4);
+}
+window.destanShot=function(c,t,hero){const a=document.getElementById('castChoice').value;if(!profiles[a]&&!monsters[a]){prior(c,t,hero);return;}const duel=document.getElementById('castMove').value==='Düello',q=duel?Math.max(0,Math.sin(t*3)):0;c.save();c.translate(q*35,0);hero();c.restore();c.save();c.translate(405-q*25,790);if(profiles[a])human(c,a,t);else monster(c,a,t);c.restore();};
+const choice=document.getElementById('artChoice'),preview=document.getElementById('artPreview');const canvas=document.createElement('canvas');canvas.width=540;canvas.height=360;canvas.style.cssText='width:100%;border-radius:12px;display:none';preview.after(canvas);
+choice.addEventListener('change',()=>{const a=choice.value,known=profiles[a]||monsters[a];canvas.style.display=known?'block':'none';preview.style.display=known?'none':'block';if(known){const c=canvas.getContext('2d');c.fillStyle='#394c50';c.fillRect(0,0,540,360);c.save();c.translate(270,320);if(profiles[a])human(c,a,0);else monster(c,a,0);c.restore();}});
+})();
+</script>"""
+p.write_text(s)
+for js in re.findall(r'<script>(.*?)</script>',s,re.S):
+    with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as tmp:
+        tmp.write(js);tmp.flush();subprocess.run(['node','--check',tmp.name],check=True)
